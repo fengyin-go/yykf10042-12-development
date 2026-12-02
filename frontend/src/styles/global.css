@@ -251,3 +251,19 @@ h2 {
     max-height: 90dvh;
   }
 }
+
+/* 跨班组调拨：班组选择、待办列表、核查/轨迹弹窗 */
+.team-select {
+  padding: 4px 8px;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 8px;
+  font-size: 13px;
+  background: #fff;
+}
+.muted { color: var(--muted); }
+.ok-text { color: #047857; }
+.warn-text { color: #b91c1c; }
+.todo-list { margin: 0; padding-left: 1.1em; font-size: 12px; line-height: 1.6; }
+.detail-list { margin: 0 0 12px; padding-left: 1.2em; font-size: 13px; line-height: 1.9; }
+.inner-table { margin-top: 8px; font-size: 12px; }
+.inner-table th, .inner-table td { white-space: normal; }

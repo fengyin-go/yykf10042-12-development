@@ -38,11 +38,60 @@ export async function runAction(
   key: string,
   id: number,
   action: string,
+  team = '',
 ): Promise<ActionResult> {
   const response = await request(`/api/${key}/${id}/actions`, {
     method: 'POST',
-    body: JSON.stringify({ action }),
+    body: JSON.stringify(team ? { action, team } : { action }),
   })
+  return await response.json()
+}
+
+export type SpareAvailability = {
+  ok: boolean
+  备件标识: number
+  备件名称: string
+  规格型号: string
+  所属班组: string
+  现有数量: number
+  预留数量: number
+  可领数量: number
+  查询班组: string
+  允许为该班待办预留: boolean
+  当前实际留给: { 凭据编号: string; 班组: string; 状态: string }[]
+  占用来源: string[]
+  在途凭据: { 凭据编号: string; 状态: string; 发料权: Record<string, string> }[]
+}
+
+export async function fetchSpareAvailability(
+  spareId: number,
+  team: string,
+): Promise<SpareAvailability> {
+  const query = new URLSearchParams({ team })
+  const response = await request(`/api/transfer/spares/${spareId}/availability?${query}`)
+  if (!response.ok) throw new Error('库存归属核查失败')
+  return await response.json()
+}
+
+export type VoucherTrace = {
+  ok: boolean
+  凭据编号: string
+  状态: string
+  保管班组: string
+  借领班组: string
+  规格: string
+  收回申请事实: string
+  收回裁决: string
+  收回理由: string
+  当前可发料班组: string
+  两班发料权: Record<string, string>
+  去向: string
+  事件轨迹: { 序号: number; 动作: string; 班组: string; 说明: string }[]
+}
+
+export async function fetchVoucherTrace(id: number): Promise<VoucherTrace> {
+  const response = await request(`/api/transfer/vouchers/${id}/trace`)
+  if (!response.ok) throw new Error('凭据轨迹读取失败')
   return await response.json()
 }
 

@@ -35,12 +35,33 @@ class Store:
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             records = self.read(db, module)
-            token = self.active.set((db, module, records))
+            token = self.active.set((db, module, records, {module: records}))
             try:
                 yield
                 db.execute(
                     "UPDATE modules SET records=? WHERE name=?",
                     (json.dumps(records, ensure_ascii=False), module),
+                )
+            finally:
+                self.active.reset(token)
+
+    @contextmanager
+    def edit_many(self, *modules):
+        """跨模块事务：整库串行写，所有涉及模块在同一快照内校验并一起落库。"""
+        names = tuple(dict.fromkeys(modules))
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            snapshots = {name: self.read(db, name) for name in names}
+            primary = names[0]
+            token = self.active.set((db, primary, snapshots[primary], snapshots))
+            try:
+                yield snapshots
+                db.executemany(
+                    "UPDATE modules SET records=? WHERE name=?",
+                    [
+                        (json.dumps(snapshots[name], ensure_ascii=False), name)
+                        for name in names
+                    ],
                 )
             finally:
                 self.active.reset(token)
@@ -58,8 +79,10 @@ class Store:
     def rows(self, module):
         active = self.active.get()
         if active:
-            db, current, records = active
-            return records if module == current else self.read(db, module)
+            db, current, records, snapshots = active
+            if module in snapshots:
+                return snapshots[module]
+            return self.read(db, module)
         with closing(self.connect()) as db:
             return self.read(db, module)
 
